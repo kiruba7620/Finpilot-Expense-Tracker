@@ -85,14 +85,31 @@ Before publishing an Android wrapper, deploy the site to its permanent HTTPS dom
 
 Subscriptions are not enabled yet. The current Pro upgrade button is disabled, and `/api/subscription` only reports the user's plan. A production launch needs a web checkout, Google Play Billing for digital features purchased in the Android app, server-side purchase verification, and a shared entitlement updated from verified payment events. Do not grant Pro based only on a client-supplied plan value.
 
-## Deployment
+## Deployment to Vercel
 
-1. Provision a remote MongoDB database and restrict database access to the deployment environment where possible.
-2. Push this project to your Git provider and import it into Vercel. Set the project root to the directory containing `package.json`.
-3. Configure `MONGODB_URI` and a strong, unique `AUTH_SECRET` as Vercel environment variables. Configure `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` only if the super-admin dashboard is needed.
-4. Attach the production domain `finpilot.com` in Vercel and verify HTTPS.
-5. Deploy and verify registration, login, protected routes, transaction CRUD, and MongoDB connectivity before creating the Android wrapper.
-6. For a Trusted Web Activity, generate the Android project from the production web manifest and publish the matching Digital Asset Links file at `https://finpilot.com/.well-known/assetlinks.json`.
+This app uses Next.js server rendering and API routes, so deploy it as a Next.js project. Vercel builds it from source; a Dockerfile or static-export configuration is not needed.
+
+1. Provision a remotely reachable MongoDB database. Configure its network access to permit connections from your Vercel deployment.
+2. Import this GitHub repository into Vercel and use these project settings:
+   - Framework preset: **Next.js**
+   - Production branch: `main`
+   - Root directory: `./` (the repository root contains `package.json`)
+   - Build command and output directory: leave Vercel's detected Next.js defaults. The project's build script is `npm run build`.
+3. Add these environment variables in **Project Settings → Environment Variables** for each environment you deploy:
+   - `MONGODB_URI` - the connection string for the remote database
+   - `AUTH_SECRET` - a unique random secret; generate one locally with:
+
+     ```bash
+     node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+     ```
+
+   - `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` - optional; set only if the super-admin dashboard is needed
+
+   Keep secrets in Vercel's environment settings, not in Git, and do not prefix them with `NEXT_PUBLIC_`.
+4. Deploy the `main` branch. Subsequent pushes to `main` trigger production deployments; other branches can be used for preview deployments.
+5. Verify registration, login, protected routes, transaction CRUD, and MongoDB connectivity. Add a custom domain in Vercel only if you own or control it.
+
+For a Trusted Web Activity, configure its Digital Asset Links file on the final production domain after the domain is deployed and verified.
 
 ## Launch notes
 
